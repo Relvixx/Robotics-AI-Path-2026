@@ -1,58 +1,46 @@
+"""Process synthetic range readings; not a real LiDAR driver."""
+import math
+
 import numpy as np
 
-# --- 1. GENERATE FAKE DATA ---
-# A Lidar usually returns an array of distances (in meters).
-# Let's generate 360 readings (one for each degree).
-# 'inf' means "no object detected" (infinite distance).
-raw_lidar_data = np.random.uniform(0.2, 10.0, 360).tolist()
 
-# Let's introduce some "noise" (sensor errors) manually
-raw_lidar_data[10] = float('inf')  # Infinite reading
-raw_lidar_data[50] = 0.0           # Error reading
-raw_lidar_data[100] = -1.5         # Impossible reading
+def generate_scan(seed=42):
+    """Generate 360 synthetic distance samples in meters with injected faults."""
+    rng = np.random.default_rng(seed)
+    readings = rng.uniform(0.2, 10.0, 360).tolist()
+    readings[10] = float("inf")  # no return
+    readings[50] = 0.0          # invalid range
+    readings[100] = -1.5        # impossible range
+    return readings
 
-print(f"Original Data Length: {len(raw_lidar_data)}")
-print(f"Sample raw data: {raw_lidar_data[:5]}") # Print first 5 items
 
-# --- 2. YOUR TASK: CLEAN THE DATA ---
-# TODO: Create a new list called 'clean_data' that:
-# 1. Contains NO 'inf' values.
-# 2. Contains NO values <= 0.
-# Hint: Use a for loop or list comprehension.
-clean_data = [] 
-# [WRITE YOUR CODE HERE for the filtering loop]
-clean_data = [d for d in raw_lidar_data if d != float('inf') and d > 0]
-print(f"Clean Data Length: {len(clean_data)}")
+def clean_scan(readings):
+    """Keep finite, strictly positive distances and preserve their order."""
+    return [distance for distance in readings
+            if math.isfinite(distance) and distance > 0]
 
-# --- 3. YOUR TASK: ANALYZE THE DATA ---
-# TODO: Find the closest object (min value) and furthest object (max value) from 'clean_data'.
-# TODO: Calculate the average distance.
 
-min_dist = max(clean_data) # Replace with code
-max_dist = min(clean_data)# Replace with code
-avg_dist = sum(clean_data)/len(clean_data) # Replace with code
+def summarize_scan(readings, scan_id=101):
+    """Return statistics for valid samples; None means no valid reading."""
+    ranges = clean_scan(readings)
+    return {
+        "id": scan_id,
+        "device_type": "Synthetic_LiDAR",
+        "ranges": ranges,
+        "valid_count": len(ranges),
+        "min_reading": min(ranges) if ranges else None,
+        "max_reading": max(ranges) if ranges else None,
+        "mean_reading": sum(ranges) / len(ranges) if ranges else None,
+    }
 
-print(f"Closest Obstacle: {min_dist} meters")
-print(f"Furthest Obstacle: {max_dist} meters")
-print(f"Average Distance: {avg_dist} meters")
 
-# --- 4. DICTIONARIES & TUPLES ---
-# TODO: Create a dictionary named 'scan_summary' containing:
-# 'id': 101
-# 'timestamp': '12:00:00'
-# 'device_type': 'Lidar_V1'
-# 'ranges': (The clean_data list)
-# 'min_reading': (The min_dist value)
-
-scan_summary = {
-    'id': 101,
-    'timestamp': '12:00:00',
-    'device_type': 'Lidar_V1',
-    'ranges': clean_data,
-    'min_reading': min_dist,
-} # Replace with your dictionary
-
-print("--- Scan Summary ---")
-# Use the dictionary to print the ID and Min Reading
-print(f"Scan ID: {scan_summary.get('id')}")
-print(f"Min Reading: {scan_summary.get('min_reading')}")
+if __name__ == "__main__":
+    raw_lidar_data = generate_scan()
+    scan_summary = summarize_scan(raw_lidar_data)
+    print(f"Original data length: {len(raw_lidar_data)}")
+    print(f"Valid data length: {scan_summary['valid_count']}")
+    print("--- Synthetic Scan Summary ---")
+    print(f"Scan ID: {scan_summary['id']}")
+    print(f"Closest obstacle: {scan_summary['min_reading']} meters")
+    print(f"Farthest obstacle: {scan_summary['max_reading']} meters")
+    print(f"Average distance: {scan_summary['mean_reading']} meters")

@@ -1,23 +1,32 @@
+"""Educational inheritance and fleet dispatch; no real control or routing."""
+import math
+
 from robot_class import Robot
 
-# --- Subclasses (Drone & TransitBot) ---
+
 class Drone(Robot):
     def __init__(self, name, battery_level=100, max_altitude=100):
+        if not math.isfinite(max_altitude) or max_altitude <= 0:
+            raise ValueError("Maximum altitude must be finite and positive")
         super().__init__(name, battery_level)
         self.altitude = 0
         self.max_altitude = max_altitude
-        print(f"🚁 Drone systems online. Max altitude: {self.max_altitude}m")
+        print(f"Drone model online. Max altitude: {self.max_altitude}m")
 
     def fly(self, height):
-        if self.battery_level < 15:
-            print(f"⚠️ {self.name} battery too low for flight!")
-            return
-        if height > self.max_altitude:
-            print(f"❌ {self.name} cannot fly that high!")
-        else:
-            self.altitude = height
-            self.battery_level = max(0, self.battery_level - height * 0.2)
-            print(f"⬆️ {self.name} taking off to {self.altitude} meters.")
+        """Set a toy target altitude if its movement cost is affordable."""
+        if not math.isfinite(height) or not 0 <= height <= self.max_altitude:
+            print(f"{self.name}: invalid target altitude.")
+            return False
+        cost = abs(height - self.altitude) * 0.2
+        if self.battery_level < 15 or cost > self.battery_level:
+            print(f"{self.name}: insufficient battery for simulated flight.")
+            return False
+        self.altitude = height
+        self.battery_level = max(0, self.battery_level - cost)
+        self.status = "Shutdown" if self.battery_level == 0 else "Flying" if height else "Idle"
+        print(f"{self.name}: simulated altitude {self.altitude} meters.")
+        return True
 
     def status_report(self):
         return f"[{self.name}] Status: {self.status} | Battery: {self.battery_level:.1f}% | Alt: {self.altitude}m"
@@ -27,24 +36,24 @@ class TransitBot(Robot):
     def __init__(self, name, routes_loaded=True):
         super().__init__(name, battery_level=100)
         self.routes_loaded = routes_loaded
-        print(f"🚌 Transit assistant '{self.name}' initialized.")
 
     def calculate_route(self, start_point, end_point):
+        """Simulate a route request; no mapping or path planning is performed."""
         if self.battery_level < 10:
-            print(f"⚠️ {self.name} battery too low to calculate routes!")
-            return
-        if self.routes_loaded:
-            print(f"🗺️ {self.name} calculating route from {start_point} to {end_point}...")
-            print("✅ Route locked. Ready to assist travelers.")
-            self.battery_level -= 2
-        else:
-            print(f"❌ {self.name} has no map data loaded!")
+            print(f"{self.name}: battery too low for route request.")
+            return False
+        if not self.routes_loaded:
+            print(f"{self.name}: no map data loaded.")
+            return False
+        self.battery_level -= 2
+        self.status = "Route Requested"
+        print(f"{self.name}: simulated request from {start_point} to {end_point}.")
+        return True
 
     def status_report(self):
         return f"[{self.name}] Status: {self.status} | Battery: {self.battery_level}% | Routes: {self.routes_loaded}"
 
 
-# --- Fleet Simulation ---
 class FleetManager:
     def __init__(self):
         self.robots = []
@@ -66,14 +75,11 @@ class FleetManager:
             print(bot.status_report())
 
 
-# --- MAIN EXECUTION ---
 if __name__ == "__main__":
     scout = Drone("AeroScout", battery_level=80, max_altitude=500)
     routly_unit = TransitBot("Routly-Core")
-
     fleet = FleetManager()
     fleet.add_robot(scout)
     fleet.add_robot(routly_unit)
-
     fleet.run_tasks()
     fleet.fleet_status()

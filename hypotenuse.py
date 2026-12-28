@@ -1,20 +1,19 @@
+"""Introductory robotics math exercise: Euclidean distance."""
 import numpy as np
 
-# 1. Define the parameters (Sides of the triangle)
-side_a = 30.0
-side_b = 40.0
 
-# 2. Compute using Numpy (Vectorized operation)
-hypotenuse = np.hypot(side_a, side_b)
+def hypotenuse(side_a, side_b):
+    """Return the hypotenuse for two perpendicular components."""
+    return float(np.hypot(side_a, side_b))
 
-# 3. Output the result
-print(f"--- Robotics Math Check ---")
-print(f"Side A: {side_a}")
-print(f"Side B: {side_b}")
-print(f"Hypotenuse: {hypotenuse}")
 
-# 4. Verify logic
-if hypotenuse == 50.0:
-    print("SUCCESS: Numpy is installed and logic is correct.")
-else:
-    print("ERROR: Something is wrong with the calculation.")
+if __name__ == "__main__":
+    side_a, side_b = 30.0, 40.0
+    result = hypotenuse(side_a, side_b)
+    print("--- Robotics Math Check ---")
+    print(f"Side A: {side_a}")
+    print(f"Side B: {side_b}")
+    print(f"Hypotenuse: {result}")
+    if not np.isclose(result, 50.0):
+        raise SystemExit("ERROR: unexpected calculation result.")
+    print("SUCCESS: NumPy is installed and the triangle check passes.")
